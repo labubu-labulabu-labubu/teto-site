@@ -406,13 +406,37 @@ footer a{color:var(--ink-2);border-bottom:1px solid var(--line-2)}
     });
   });
 
-  function pass() {
+  // 后端校验地址。留空 = 只做前端校验（Turnstile 拿到 token 即放行）。
+  // 部署 worker/ 之后把地址填这里，就会先过服务端 siteverify 再放行。
+  var VERIFY_ENDPOINT = '';
+
+  function unlock() {
     solved = true;
     lock(false);
     gateHead.classList.add('ok');
     gateHead.lastChild.nodeValue = ' 已通过';
     gateHint.textContent = '校验通过。镜像按钮已可用。';
     gateHint.style.color = '';
+  }
+
+  function pass(token) {
+    if (!VERIFY_ENDPOINT) { unlock(); return; }
+    gateHint.textContent = '正在校验…';
+    gateHint.style.color = '';
+    fetch(VERIFY_ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    }).then(function (r) { return r.json(); }).then(function (d) {
+      if (d && d.ok) { unlock(); }
+      else {
+        gateHint.textContent = '校验没通过，刷新页面再试一次。';
+        gateHint.style.color = '#a33';
+      }
+    }).catch(function () {
+      gateHint.textContent = '校验服务连不上，刷新页面再试，或者直接去 Releases 下载。';
+      gateHint.style.color = '#a33';
+    });
   }
 
   window.__turnstilePass = pass;

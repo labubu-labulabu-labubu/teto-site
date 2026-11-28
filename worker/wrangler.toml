@@ -1,0 +1,11 @@
+# Cloudflare Worker：Turnstile 服务端校验（siteverify）
+# 部署：
+#   cd worker
+#   npx wrangler login                              # 浏览器授权，只需一次
+#   npx wrangler secret put TURNSTILE_SECRET        # 粘贴 widget 的 Secret Key
+#   npx wrangler deploy
+# 部署完把打印出来的 https://<name>.<subdomain>.workers.dev 填进
+# index.html 里的 VERIFY_ENDPOINT，再 push 一次。
+name = "turnstile-verify-dolphin"
+main = "worker.js"
+compatibility_date = "2026-11-01"
