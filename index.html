@@ -407,8 +407,20 @@ footer a{color:var(--ink-2);border-bottom:1px solid var(--line-2)}
   });
 
   // 后端校验地址。留空 = 只做前端校验（Turnstile 拿到 token 即放行）。
-  // 部署 worker/ 之后把地址填这里，就会先过服务端 siteverify 再放行。
-  var VERIFY_ENDPOINT = '';
+  // 按顺序试，第一个能连上的为准；全连不上就走 catch 的降级提示。
+  var VERIFY_ENDPOINTS = [
+    'https://prizes-tions-andrew-favors.trycloudflare.com'
+  ];
+
+  function verifyWith(i, token) {
+    if (i >= VERIFY_ENDPOINTS.length) return Promise.reject(new Error('no endpoint'));
+    return fetch(VERIFY_ENDPOINTS[i], {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token: token })
+    }).then(function (r) { return r.json(); })
+      .catch(function () { return verifyWith(i + 1, token); });
+  }
 
   function unlock() {
     solved = true;
@@ -420,14 +432,10 @@ footer a{color:var(--ink-2);border-bottom:1px solid var(--line-2)}
   }
 
   function pass(token) {
-    if (!VERIFY_ENDPOINT) { unlock(); return; }
+    if (!VERIFY_ENDPOINTS.length) { unlock(); return; }
     gateHint.textContent = '正在校验…';
     gateHint.style.color = '';
-    fetch(VERIFY_ENDPOINT, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({ token: token })
-    }).then(function (r) { return r.json(); }).then(function (d) {
+    verifyWith(0, token).then(function (d) {
       if (d && d.ok) { unlock(); }
       else {
         gateHint.textContent = '校验没通过，刷新页面再试一次。';
