@@ -1,0 +1,7 @@
+# 本地运行产物，不进仓库
+worker/cloudflared.exe
+worker/*.log
+worker/*.txt
+worker/srv.*.log
+worker/tunnel.*.log
+worker/service.log
